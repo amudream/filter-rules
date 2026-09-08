@@ -1,0 +1,10 @@
+# 智慧房东去广告 - 精准版
+# Version: 1.0.0 | 2026-09-08
+# 添加到 Quantumult X「重写资源」，不是「分流资源」。
+# 需要开启重写和 MitM，并安装、完全信任自己的 QX CA 证书。
+# 只修改 showAds / appOpenAds / bannerPicMore；不修改账户、支付、提现或设备接口。
+# HAR 离线校验通过；尚未进行 iPhone 上的安装与界面验收。
+
+^https:\/\/api\.zhihuifangdong\.net\/core\/(?:adWhitelist\/showAds|app\/activity\/(?:appOpenAds|bannerPicMore))(?:\?|$) url script-response-body https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/QuantumultX/scripts/zhihuifangdong_remove_ads.js
+
+hostname = api.zhihuifangdong.net
