@@ -3,167 +3,108 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const read = name => fs.readFileSync(path.join(__dirname, name), "utf8");
-const script = new vm.Script(read("xianbao-qx.js"));
-const config = read("xianbao-qx.conf");
-const site = "https://new.xianbao.fun";
-const center = site + "/Ucenter";
-const cookie = "username_abc12345=demo; token_abc12345=fake; analytics=ignore-me";
-const setup = { method: "GET", url: center + "?qx_setup=1", headers: { Cookie: cookie } };
-const response = (msg, statusCode = 200) => ({ body: JSON.stringify({ msg }), statusCode });
-const form = {
-  method: "POST", url: site + "/ajax.php?mod=user", body: "act=checkin",
-  headers: { Cookie: cookie, Referer: center, "Content-Type": "application/x-www-form-urlencoded",
-    "X-Requested-With": "XMLHttpRequest" }
-};
-const get = { method: "GET", url: site + "/user/sign.php?_=1234567890123",
-  headers: { Cookie: cookie, Referer: center } };
-
-function device() {
-  const env = { value: null, notices: [], requests: [], now: Date.UTC(2026, 9, 30, 1) };
-  env.run = async function (req, res, reply) {
-    const ctx = {
-      $prefs: { valueForKey: () => env.value, setValueForKey(v) { env.value = v; return true; } },
-      $notify: (...args) => env.notices.push(args),
+const script = new vm.Script(fs.readFileSync(path.join(__dirname, "xianbao-qx.js"), "utf8"));
+const base = "https://new.xianbao.fun/zb_users/plugin/mochu_us/";
+const center = "https://new.xianbao.fun/Ucenter?qx_setup=1";
+const setup = { method: "GET", url: center, headers: { Cookie: "username_demo=one; token_demo=fake; analytics=test" } };
+const initial = { owner: "username_demo=one", cookie: "username_demo=one; token_demo=fake" };
+const json = obj => ({ statusCode: 200, body: JSON.stringify(obj) });
+const csrf = json({ code: 0, data: "test-temporary-token" });
+const board = (signed, qiandao_on = 1) => json({ code: 0, data: { signed, qiandao_on } });
+function device(saved = initial) {
+  const env = { value: JSON.stringify(saved), requests: [], notices: [], now: Date.UTC(2026,10,21,1) };
+  env.run = async (replies = [], req) => {
+    let done;
+    const finished = new Promise(r => { done = r; });
+    const context = { $prefs: { valueForKey: () => env.value, setValueForKey(s) { env.value = s; return true; } },
+      $notify: (_, m) => env.notices.push(m), $done: done,
       $task: { async fetch(out) {
         env.requests.push(out);
-        if (reply instanceof Error) throw reply;
-        return reply;
-      } },
-      Date: class extends Date { static now() { return env.now; } }
+        const r = replies.shift();
+        if (!r || r instanceof Error) throw new Error("network");
+        return r;
+      } }, Date: class extends Date { static now() { return env.now; } }
     };
-    if (req) ctx.$request = req;
-    if (res) ctx.$response = res;
-    let count = 0;
-    const completed = new Promise(resolve => { ctx.$done = () => { count++; resolve(); }; });
-    const before = env.notices.length;
-    script.runInNewContext(ctx);
-    await completed;
-    assert.equal(count, 1);
-    if (env.notices.length > before) return env.notices.at(-1)[1];
+    if (req) context.$request = req;
+    script.runInNewContext(context);
+    await finished;
+    return env.notices.at(-1);
   };
   return env;
 }
-
-// Match the actual profile rules, including QX's method + CRLF header string.
-function hooks(req) {
-  const raw = [req.method + " / HTTP/1.1", ...Object.entries(req.headers)
-    .map(([k,v]) => k + ": " + v), ""].join("\r\n");
-  return config.split("\n").filter(s => s.startsWith("^")).flatMap(s => {
-    const [url, header, kind, hook, file] = s.split(" ");
-    assert.equal(kind, "url-and-header");
-    assert.equal(file, "xianbao-qx.js");
-    const insensitive = header.startsWith("(?i)");
-    const re = new RegExp(insensitive ? header.slice(4) : header, insensitive ? "i" : "");
-    return new RegExp(url).test(req.url) && re.test(raw) ? [hook] : [];
-  });
-}
-
-test("config routes setup, GET, empty POST, and POST bodies to the intended hooks", () => {
-  assert.deepEqual(hooks(setup), ["script-request-header"]);
-  assert.deepEqual(hooks(get), ["script-response-body"]);
-  assert.deepEqual(hooks(form), ["script-request-body"]);
-  assert.deepEqual(hooks({ ...form, headers: { ...form.headers, "Content-Length": "0" } }), ["script-response-body"]);
-  assert.deepEqual(hooks({ ...get, method: "POST" }), ["script-response-body"]);
-  assert.deepEqual(hooks({ ...form, headers: { referer: center + "?qx_setup=1", "content-length": "12" } }), ["script-request-body"]);
-  assert.deepEqual(hooks({ ...form, headers: { Referer: site + "/login.html" } }), []);
-  assert.deepEqual(hooks({ ...form, url: site + ".example/sign" }), []);
-  assert.deepEqual(hooks({ ...get, url: site + "/assets/site.js?v=1" }), []);
-  assert.match(config, /^0 9 \* \* \* xianbao-qx\.js,/m);
-});
-
-test("form learning, same-origin daily sign-in, and same-day deduplication", async () => {
-  const d = device();
-  assert.equal(await d.run(), "尚未取得登录状态");
-  assert.equal(await d.run(setup), "已取得登录状态");
-  assert.equal(await d.run(), "尚未记录签到请求");
-  assert.equal(await d.run(form), "已记录签到请求");
-  assert.equal(await d.run(null, null, response("签到成功，获得 20 积分")), "签到成功");
-  const req = d.requests[0];
-  assert.equal(req.url, form.url);
-  assert.equal(req.method, "POST");
-  assert.equal(req.body, form.body);
-  assert.equal(req.headers.Cookie, cookie.split("; analytics")[0]);
-  assert.equal(req.opts.redirection, false);
-  assert.equal(req.opts["auto-cookie"], false);
-  assert.equal(req.headers["Content-Type"], form.headers["Content-Type"]);
-  assert.equal(req.headers["X-Requested-With"], "XMLHttpRequest");
+test("one user-center capture enables sign-in without learning", async () => {
+  const d = device({});
+  assert.equal(await d.run(), "需要登录");
+  assert.equal(await d.run([], setup), "自动签到已就绪");
+  assert.deepEqual(JSON.parse(d.value), initial);
+  assert.equal(await d.run([csrf, board(0), json({ code: 0 })]), "签到成功");
+  assert.equal(d.requests.length, 3);
+  assert.deepEqual(d.requests.map(r => [r.method, r.url, r.body]), [
+    ["GET", base + "json/csrf.php", undefined],
+    ["POST", base + "json/Get.php?csrfToken=test-temporary-token", "act=IndexBoard"],
+    ["POST", base + "cmd.php?act=qiandao&csrfToken=test-temporary-token", ""]
+  ]);
+  for (const r of d.requests) {
+    assert.equal(r.headers.Cookie, initial.cookie);
+    assert.equal(r.opts.redirection, false);
+    assert.equal(r.opts["auto-cookie"], false);
+  }
+  assert.ok(!d.value.includes("temporary-token"));
   assert.equal(await d.run(), "今日已签到");
-  assert.equal(d.requests.length, 1);
-  d.now = Date.UTC(2026, 9, 30, 16); // Shanghai midnight
-  assert.equal(await d.run(null, null, response("今日已经签到过了")), "今日已签到");
-  assert.equal(d.requests.length, 2);
-  assert.ok(!d.value.includes("analytics") && !JSON.stringify(d.notices).includes("fake"));
+  assert.equal(d.requests.length, 3);
+  d.now += 86400000;
+  assert.equal(await d.run([csrf, board(1)]), "今日已签到");
+  assert.equal(d.requests.length, 5);
 });
-
-test("GET and empty POST learn from an explicit website receipt", async () => {
-  for (const method of ["GET", "POST"]) {
-    const d = device();
-    await d.run(setup);
-    const req = { ...get, method };
-    await d.run(req, response("OK"));
-    assert.equal(await d.run(), "尚未记录签到请求");
-    assert.equal(await d.run(req, response("签到成功！")), "已记录签到请求");
-    assert.equal(await d.run(), "今日已签到");
-    assert.equal(d.requests.length, 0);
-    d.now += 86400000;
-    await d.run(null, null, response("今日已签到"));
-    assert.equal(d.requests[0].url, site + "/user/sign.php");
-    assert.equal(d.requests[0].method, method);
-    assert.equal(d.requests[0].body, undefined);
+test("already signed on website uses status only and migrates old setup", async () => {
+  const d = device({ ...initial, learnUntil:123, plan:{path:"/obsolete"} });
+  assert.equal(await d.run([csrf, board("1")]), "今日已签到");
+  assert.equal(d.requests.length,2);
+  assert.deepEqual(JSON.parse(d.value), { ...initial, doneDay:"2026-11-21" });
+});
+test("changed account gets independent daily status", async () => {
+  const d = device({ ...initial, doneDay:"2026-11-21" });
+  await d.run([], { ...setup, headers: { Cookie:"username_demo=two; token_demo=another" } });
+  assert.equal(JSON.parse(d.value).doneDay,undefined);
+  assert.equal(await d.run([csrf,board(0),json({code:0})]),"签到成功");
+});
+test("warning requires independent board confirmation", async () => {
+  for (const signed of [0,1]) {
+    const d=device();
+    const label=await d.run([csrf,board(0),json({code:1}),board(signed)]);
+    assert.equal(label,signed ? "今日已签到":"签到结果待确认");
+    assert.equal(Boolean(JSON.parse(d.value).doneDay),Boolean(signed));
   }
 });
-
-test("re-login updates the token, a different account needs its own setup", async () => {
-  const d = device();
-  await d.run(setup);
-  await d.run({ ...form, body: '{"action":"dailySign"}',
-    headers: { ...form.headers, "Content-Type": "application/json; charset=utf-8" } });
-  const visit = cookieValue => ({ ...setup, url: center, headers: { Cookie: cookieValue } });
-  assert.equal(await d.run(visit(cookie.replace("fake", "renewed"))), "登录状态已更新");
-  await d.run(null, null, response("今天已签到"));
-  assert.match(d.requests[0].headers.Cookie, /renewed/);
-  assert.equal(d.requests[0].body, '{"action":"dailySign"}');
-  assert.equal(await d.run(visit(cookie.replace("demo", "someone"))), "已取得登录状态");
-  assert.equal(await d.run(), "尚未记录签到请求");
+test("expired CSRF refreshes once and rechecks status before submission", async () => {
+  const expired=json({code:-1,msg:"csrf_expired"});
+  const d=device();
+  assert.equal(await d.run([csrf,board(0),expired,csrf,board(1)]),"今日已签到");
+  assert.equal(d.requests.filter(r=>r.url.includes("act=qiandao")).length,1);
+  const e=device();
+  assert.equal(await e.run([csrf,expired,csrf,expired]),"签到令牌已失效");
+  assert.equal(e.requests.length,4);
 });
-
-test("unrelated requests, secrets, and out-of-window requests never become a task", async () => {
-  const d = device();
-  await d.run(setup);
-  for (const req of [
-    { ...form, url: site + "/login" }, { ...form, url: site + "/../sign.php" },
-    { ...form, url: site + ".example/sign" }, { ...form, url: site + "//other.test/sign" },
-    { ...form, body: "act=checkin&token=private" }, { ...form, body: "act=checkin&act=buy" },
-    { ...form, body: "act=signin" }, { ...form, body: "act=getSignStatus" },
-    { ...form, headers: { ...form.headers, Referer: site + "/login.html" } },
-    { ...form, headers: { ...form.headers, "X-CSRF-Token": "private" } },
-    { ...form, headers: { ...form.headers, Cookie: cookie.replace("demo", "someone") } }
-  ]) await d.run(req);
-  d.now += 300001;
-  await d.run(form);
-  assert.equal(await d.run(), "尚未记录签到请求");
-  assert.ok(!d.value.includes("private"));
-  assert.equal(d.requests.length, 0);
-});
-
-test("expired sessions, verification, errors and HTML never mark the day complete", async () => {
-  const d = device();
-  await d.run(setup);
-  await d.run(form);
-  for (const [reply, label] of [
-    [response("请先登录"), "登录已过期"],
-    [{ statusCode: 302, headers: { Location: "/login.html" } }, "登录已过期"],
-    [response("今日已签到", 500), "签到请求失败"], [response("签到成功", 403), "网站拒绝访问"],
-    [response("", 429), "网站限制了请求频率"], [response("请完成安全验证"), "网站要求验证"],
-    [{ statusCode: 200, body: "<html><title>访问确认 - 线报酷</title>" }, "网站要求验证"],
-    [{ statusCode: 200, body: "<html>签到成功</html>" }, "签到结果待确认"],
-    [{ statusCode: 200, body: '{"success":true}' }, "签到结果待确认"],
-    [{ statusCode: 200, body: '{"code":500,"msg":"签到成功"}' }, "签到未完成"],
-    [response("已签到用户列表"), "签到结果待确认"], [response("签到失败"), "签到未完成"],
-    [new Error("network"), "网络请求失败"]
+test("login, challenges, malformed replies, disabled sign-in and timeouts stop safely", async () => {
+  for (const [replies,result] of [
+    [[{statusCode:302,headers:{Location:"/login.html"}}],"需要登录"],
+    [[json({code:1001})],"需要登录"], [[{statusCode:403}],"网站拒绝访问"],
+    [[{statusCode:429}],"请求频率受限"],
+    [[{statusCode:200,body:"<html><title>访问确认 - 线报酷</title></html>"}],"网站要求验证"],
+    [[json({code:0,data:"0000000000"})],"签到结果待确认"],
+    [[csrf,json({code:0,data:{}})],"签到结果待确认"],
+    [[csrf,board(0,0)],"网站未开放签到"], [[csrf,board(0),new Error()],"网络请求失败"]
   ]) {
-    assert.equal(await d.run(null, null, reply), label);
-    assert.equal(JSON.parse(d.value).doneDay, undefined);
+    const d=device();
+    assert.equal(await d.run(replies),result);
+    assert.equal(JSON.parse(d.value).doneDay,undefined);
   }
+});
+test("profile only rewrites the user center and schedules the daily task", () => {
+  const lines=fs.readFileSync(path.join(__dirname,"xianbao-qx.conf"),"utf8").split("\n");
+  const rules=lines.filter(l=>l.startsWith("^"));
+  assert.equal(rules.length,1);
+  const re=new RegExp(rules[0].split(" ")[0]);
+  assert.ok(re.test(center) && !re.test(base+"cmd.php") && !re.test("https://new.xianbao.fun/login.html"));
+  assert.ok(lines.includes("0 9 * * * xianbao-qx.js, tag=线报酷每日签到, enabled=true"));
 });
