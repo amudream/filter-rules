@@ -1,0 +1,6 @@
+# 线报酷每日签到 · 登录与首次签到设置
+^https://new\.xianbao\.fun/Ucenter/?(?:\?qx_setup=1)?$ ^GET\s url-and-header script-request-header https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/QuantumultX/xianbao/xianbao-qx.js
+^https://new\.xianbao\.fun/(?![^?]*\.(?:js|css|png|jpe?g|webp|gif|ico|svg|woff2?|ttf|mp4)(?:\?|$)) (?i)^(?=GET\s|POST\s[\s\S]*\r\nContent-Length:\s*0(?:\r\n|$)|POST\s(?![\s\S]*\r\n(?:Content-Length|Content-Type|Transfer-Encoding):))(?=[\s\S]*\r\nReferer:\s*https://new\.xianbao\.fun/Ucenter(?:[/?#][^\r\n]*)?(?:\r\n|$)) url-and-header script-response-body https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/QuantumultX/xianbao/xianbao-qx.js
+^https://new\.xianbao\.fun/ (?i)^POST\s(?![\s\S]*\r\nContent-Length:\s*0(?:\r\n|$))(?=[\s\S]*\r\n(?:Content-Length|Content-Type|Transfer-Encoding):)(?=[\s\S]*\r\nReferer:\s*https://new\.xianbao\.fun/Ucenter(?:[/?#][^\r\n]*)?(?:\r\n|$)) url-and-header script-request-body https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/QuantumultX/xianbao/xianbao-qx.js
+
+hostname = new.xianbao.fun
