@@ -54,7 +54,10 @@ function capture(req) {
     return;
   }
   const prev = state();
-  if (prev.owner === login.owner && prev.doneDay) login.doneDay = prev.doneDay;
+  if (prev.owner === login.owner && prev.doneDay) {
+    login.doneDay = prev.doneDay;
+    if (prev.points) login.points = prev.points;
+  }
   if (prev.cookie !== login.cookie || prev.plan || prev.learnUntil) save(login);
   if (req.url === SETUP || prev.cookie !== login.cookie)
     notify("自动签到已就绪", "已保存登录状态，定时任务会自动检查并签到。");
@@ -91,25 +94,59 @@ async function request(cookie, url, body) {
   if (/csrf_expired|网页已过期/i.test(msg)) throw new Error("csrf");
   return json;
 }
-async function runWithToken(login) {
-  // The same three calls as the site's user center: session token, IndexBoard, qiandao.
-  const token = await request(login.cookie, PLUGIN + "json/csrf.php");
+async function getCsrf(cookie) {
+  const token = await request(cookie, PLUGIN + "json/csrf.php");
   if (token.code !== 0 || typeof token.data !== "string" || !token.data.trim() ||
       /^0+$/.test(token.data) || token.data.length > 512) throw new Error("unknown");
-  const csrf = encodeURIComponent(token.data);
+  return encodeURIComponent(token.data);
+}
+function pointNumber(value) {
+  const s = String(value == null ? "" : value).trim();
+  if (!/^\+?\s*(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(s)) return null;
+  const n = Number(s.replace(/[+,\s]/g, ""));
+  return Number.isSafeInteger(n) ? n : null;
+}
+function ledgerText(value) {
+  return String(value == null ? "" : value).replace(/<[^>]*>/g, "").replace(/&nbsp;|&#160;/gi, " ").trim();
+}
+async function checkInReward(cookie, csrf, today) {
+  const limit = 20;
+  for (let page = 1; ; page++) {
+    const r = await request(cookie, PLUGIN + "json/List.php?csrfToken=" + csrf,
+      "act=LiuShuiList&page=" + page + "&limit=" + limit);
+    if (r.code !== 0 || !Array.isArray(r.data)) return null;
+    let hasOlder = false;
+    for (const row of r.data) {
+      if (!row) continue;
+      const date = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:\s|T|$)/.exec(String(row.Time).trim());
+      if (!date) continue;
+      const day = date[1] + "-" + date[2].padStart(2, "0") + "-" + date[3].padStart(2, "0");
+      if (day < today) hasOlder = true;
+      if (day === today && ledgerText(row.Cent) === "每日签到") {
+        const reward = pointNumber(ledgerText(row.Act));
+        if (reward !== null) return reward;
+      }
+    }
+    if (hasOlder || r.data.length < limit || !(page * limit < Number(r.count))) return null;
+  }
+}
+async function checkIn(cookie, csrf) {
   const board = async () => {
-    const r = await request(login.cookie, PLUGIN + "json/Get.php?csrfToken=" + csrf, "act=IndexBoard");
+    const r = await request(cookie, PLUGIN + "json/Get.php?csrfToken=" + csrf, "act=IndexBoard");
     if (r.code !== 0 || !r.data || ![0, 1, "0", "1", false, true].includes(r.data.signed))
       throw new Error("unknown");
     return r.data;
   };
   const before = await board();
-  if (Number(before.signed) === 1) return "今日已签到";
+  if (Number(before.signed) === 1) return { title: "今日已签到", balance: pointNumber(before.giod) };
   if (Number(before.qiandao_on) !== 1) throw new Error("disabled");
-  const r = await request(login.cookie, PLUGIN + "cmd.php?act=qiandao&csrfToken=" + csrf, "");
-  if (r.code === 0) return "签到成功";
+  const r = await request(cookie, PLUGIN + "cmd.php?act=qiandao&csrfToken=" + csrf, "");
+  if (r.code === 0) return { title: "签到成功", balance: pointNumber(r.giod) };
   // Code 1 is a warning in the UI. Check the board before reporting completion.
-  if (r.code === 1 && Number((await board()).signed) === 1) return "今日已签到";
+  if (r.code === 1) {
+    const after = await board();
+    if (Number(after.signed) === 1) return { title: "今日已签到", balance: pointNumber(after.giod) };
+  }
   throw new Error("unknown");
 }
 async function daily() {
@@ -117,16 +154,43 @@ async function daily() {
   const login = loginPair(old.cookie);
   if (!login || login.owner !== old.owner) throw new Error("login");
   const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-  if (old.doneDay === today) return notify("今日已签到", "本机已有网站确认的当天记录。");
-  let result;
-  try { result = await runWithToken(login); }
-  catch (e) {
-    if (e.message !== "csrf") throw e;
-    result = await runWithToken(login); // Rechecks the board before a second submission.
+  const confirmed = old.doneDay === today;
+  let title = "今日已签到";
+  const savedPoints = confirmed && old.points ? old.points : {};
+  let points = Object.assign({}, savedPoints);
+  let csrf;
+  if (!confirmed) {
+    const run = async () => {
+      csrf = await getCsrf(login.cookie);
+      return checkIn(login.cookie, csrf);
+    };
+    let result;
+    try { result = await run(); }
+    catch (e) {
+      if (e.message !== "csrf") throw e;
+      result = await run(); // Rechecks the board before a second submission.
+    }
+    title = result.title;
+    if (result.balance !== null) points.balance = result.balance;
   }
-  const latest = state();
-  if (latest.owner === login.owner) save({ owner: latest.owner, cookie: latest.cookie, doneDay: today });
-  notify(result, "线报酷已确认。");
+  if (points.reward == null) {
+    try {
+      if (!csrf) csrf = await getCsrf(login.cookie);
+      const reward = await checkInReward(login.cookie, csrf, today);
+      if (reward !== null) points.reward = reward;
+    } catch (_) { /* The sign-in was already confirmed. */ }
+  }
+  if (!confirmed || points.reward !== savedPoints.reward) {
+    const latest = state();
+    if (latest.owner === login.owner && (!latest.doneDay || latest.doneDay <= today)) {
+      if (latest.doneDay === today) points = Object.assign({}, latest.points, points);
+      const record = { owner: latest.owner, cookie: latest.cookie, doneDay: today };
+      if (Object.keys(points).length) record.points = points;
+      save(record);
+    }
+  }
+  const detail = points.reward == null ? "今日签到积分暂未查到" : "今日签到 +" + points.reward + " 积分";
+  notify(title, detail + (points.balance == null ? "" : " · 记录时余额 " + points.balance.toLocaleString("en-US") + " 积分"));
 }
 function report(error) {
   notify(...(MESSAGES[error.message] || MESSAGES.unknown));
