@@ -29,3 +29,16 @@ https://raw.githubusercontent.com/amudream/filter-rules/main/QuantumultX/WMLIA.l
 HOST-KEYWORD,.,Personal
 GEOIP,CN,direct
 FINAL,Personal
+
+[rewrite_remote]
+# Optional check-in credential capture; merge with existing resources rather than duplicate them.
+https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/QuantumultX/checkin/gaode.snippet, tag=高德打车签到凭据, update-interval=86400, opt-parser=false, enabled=true
+https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/QuantumultX/checkin/huazhu.snippet, tag=华住会签到凭据, update-interval=86400, opt-parser=false, enabled=false
+https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/QuantumultX/xianbao/xianbao-qx.snippet?v=3, tag=线报酷签到, update-interval=86400, opt-parser=false, enabled=true
+
+[task_local]
+# Check-in tasks: merge into the active iCloud profile. Keep device restrictions in the private profile only.
+# To run on just one device, append require-devices=<CURRENT_DEVICE_ID> to each task; replace it after migrating phones.
+1 7 * * * https://raw.githubusercontent.com/wf021325/qx/main/task/ampDache.js, tag=高德地图打车签到, enabled=true
+10 0 * * * https://raw.githubusercontent.com/otherbanana/QuantumultX/refs/heads/main/File-js/hzh.js, tag=华住会, img-url=https://raw.githubusercontent.com/Sliverkiss/QuantumultX/main/icon/Hzh.png, enabled=false
+0 9 * * * https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/QuantumultX/xianbao/xianbao-qx.js?v=3, tag=线报酷每日签到, enabled=true
