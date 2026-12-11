@@ -1,0 +1,6 @@
+# GENERATED FILE - DO NOT EDIT
+# Source: source/ApplePay.yaml
+# Suggested target: ApplePay
+# Use as a Mihomo rule-provider with behavior: classical.
+payload:
+  - 'DOMAIN,pay.apple.com'

@@ -8,6 +8,8 @@
 OpenAI / ChatGPT / Codex / Sora / OpenAI 支付
                         -> OpenAI -> 菲律宾节点
 
+Apple Pay 网页付款（pay.apple.com） -> ApplePay -> 单独选择节点
+
 Apple / LAN / 中国大陆 -> DIRECT
 
 其他所有需要代理的流量
@@ -52,6 +54,7 @@ PERSONAL-VLESS-01
 | 规则 | 默认目标 | QX | Mihomo |
 |---|---|---|---|
 | OpenAI | OpenAI / 菲律宾 | `QuantumultX/OpenAI.list` | `Mihomo/OpenAI.yaml` |
+| ApplePay | ApplePay | `QuantumultX/ApplePay.list` | `Mihomo/ApplePay.yaml` |
 | WebRTC-Protect | Personal | `QuantumultX/WebRTC-Protect.list` | `Mihomo/WebRTC-Protect.yaml` |
 | Binance | Personal | `QuantumultX/Binance.list` | `Mihomo/Binance.yaml` |
 | Predict | Personal | `QuantumultX/Predict.list` | `Mihomo/Predict.yaml` |
@@ -60,6 +63,8 @@ PERSONAL-VLESS-01
 | ChinaTLD | DIRECT | `QuantumultX/ChinaTLD.list` | `Mihomo/ChinaTLD.yaml` |
 
 OpenAI 规则包含 OpenAI 自有域名、ChatGPT/Codex/Sora、实际观察到的区域化 Sentry endpoint，以及 Stripe/Link 等支付链路；它必须排在 Apple 和 CN 直连规则之前。
+
+ApplePay 规则仅匹配 `pay.apple.com`，应排在 Apple 直连规则之前。
 
 ## 直接复用上游
 

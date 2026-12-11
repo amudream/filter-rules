@@ -1,0 +1,6 @@
+# GENERATED FILE - DO NOT EDIT
+# Source: source/ApplePay.yaml
+# Target: ApplePay
+# Edit source/ and let GitHub Actions rebuild this file.
+
+HOST,pay.apple.com,ApplePay

@@ -3,11 +3,14 @@
 [policy]
 # One private subscription contains both dedicated OpenAI and normal personal nodes.
 static=OpenAI, resource-tag-regex=^个人服务器$, server-tag-regex=^OPENAI-PH-
+static=ApplePay, resource-tag-regex=^个人服务器$, server-tag-regex=^PERSONAL-
 static=Personal, resource-tag-regex=^个人服务器$, server-tag-regex=^PERSONAL-
 
 [filter_remote]
 # OpenAI first: Philippines
 https://raw.githubusercontent.com/amudream/filter-rules/main/QuantumultX/OpenAI.list, tag=OpenAI, force-policy=OpenAI, update-interval=86400, opt-parser=false, inserted-resource=true, enabled=true
+
+https://raw.githubusercontent.com/amudream/filter-rules/main/QuantumultX/ApplePay.list, tag=ApplePay, force-policy=ApplePay, update-interval=86400, opt-parser=false, inserted-resource=true, enabled=true
 
 # WebRTC before broad DIRECT/CN resources
 https://raw.githubusercontent.com/amudream/filter-rules/main/QuantumultX/WebRTC-Protect.list, tag=WebRTC-Protect, force-policy=Personal, update-interval=86400, opt-parser=false, inserted-resource=true, enabled=true

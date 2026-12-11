@@ -1,0 +1,6 @@
+name: ApplePay
+target: ApplePay
+description: "Apple Pay web checkout. Match pay.apple.com before the Apple DIRECT rules."
+rules:
+  - type: domain
+    value: "pay.apple.com"

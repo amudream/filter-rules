@@ -23,12 +23,23 @@ proxy-groups:
     use: [personal]
     filter: "^PERSONAL-"
 
+  - name: ApplePay
+    type: select
+    use: [personal]
+    filter: "^PERSONAL-"
+
 rule-providers:
   OpenAI:
     type: http
     behavior: classical
     url: https://raw.githubusercontent.com/amudream/filter-rules/main/Mihomo/OpenAI.yaml
     path: ./rule_providers/OpenAI.yaml
+    interval: 86400
+  ApplePay:
+    type: http
+    behavior: classical
+    url: https://raw.githubusercontent.com/amudream/filter-rules/main/Mihomo/ApplePay.yaml
+    path: ./rule_providers/ApplePay.yaml
     interval: 86400
   WebRTC-Protect:
     type: http
@@ -68,8 +79,9 @@ rule-providers:
     interval: 86400
 
 rules:
-  # OpenAI must be before Apple/CN.
+  # OpenAI and ApplePay must be before Apple/CN.
   - RULE-SET,OpenAI,OpenAI
+  - RULE-SET,ApplePay,ApplePay
   - RULE-SET,WebRTC-Protect,Personal
   - RULE-SET,WMLIA,DIRECT
   - RULE-SET,Binance,Personal
