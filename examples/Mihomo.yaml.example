@@ -1,6 +1,5 @@
 # Example only. Keep the real subscription URL private.
 # Node naming convention:
-#   OPENAI-PH-* = Philippines nodes dedicated to OpenAI
 #   PERSONAL-*  = normal personal nodes
 
 mode: rule
@@ -16,7 +15,7 @@ proxy-groups:
   - name: OpenAI
     type: select
     use: [personal]
-    filter: "^OPENAI-PH-"
+    filter: "^PERSONAL-"
 
   - name: Personal
     type: select
@@ -25,8 +24,7 @@ proxy-groups:
 
   - name: ApplePay
     type: select
-    use: [personal]
-    filter: "^PERSONAL-"
+    proxies: [Personal, DIRECT]
 
 rule-providers:
   OpenAI:

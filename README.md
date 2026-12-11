@@ -6,9 +6,9 @@
 
 ```text
 OpenAI / ChatGPT / Codex / Sora / OpenAI 支付
-                        -> OpenAI -> 菲律宾节点
+                        -> OpenAI -> 选定的代理节点
 
-Apple Pay 网页付款（pay.apple.com） -> ApplePay -> 单独选择节点
+Apple Pay 网页付款（pay.apple.com） -> ApplePay -> 代理或 DIRECT
 
 Apple / LAN / 中国大陆 -> DIRECT
 
@@ -36,16 +36,14 @@ UPSTREAMS.md   直接复用的成熟公共规则
 建议私有订阅内统一命名：
 
 ```text
-OPENAI-PH-01
-OPENAI-PH-02
 PERSONAL-ANYTLS-01
 PERSONAL-VLESS-01
 ```
 
 客户端按名称筛选：
 
-- `OpenAI` 组只选 `^OPENAI-PH-`
-- `Personal` 组只选 `^PERSONAL-`
+- `OpenAI` 和 `Personal` 分别从 `^PERSONAL-` 候选中选择节点。
+- `ApplePay` 默认走代理，可以在组内切换到 `DIRECT`。
 
 这样换服务器只改私有订阅；改分流只改这个 GitHub 仓库。
 
@@ -53,7 +51,7 @@ PERSONAL-VLESS-01
 
 | 规则 | 默认目标 | QX | Mihomo |
 |---|---|---|---|
-| OpenAI | OpenAI / 菲律宾 | `QuantumultX/OpenAI.list` | `Mihomo/OpenAI.yaml` |
+| OpenAI | OpenAI | `QuantumultX/OpenAI.list` | `Mihomo/OpenAI.yaml` |
 | ApplePay | ApplePay | `QuantumultX/ApplePay.list` | `Mihomo/ApplePay.yaml` |
 | WebRTC-Protect | Personal | `QuantumultX/WebRTC-Protect.list` | `Mihomo/WebRTC-Protect.yaml` |
 | Binance | Personal | `QuantumultX/Binance.list` | `Mihomo/Binance.yaml` |
