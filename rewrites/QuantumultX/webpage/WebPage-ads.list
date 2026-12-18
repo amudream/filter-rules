@@ -1,0 +1,12 @@
+# WebPage - optional ad network filter (no MITM needed).
+# These reject rules are GLOBAL, not scoped by page/referrer. Disable if conflicts occur.
+# Dedicated ad networks only. Sources and attribution: SOURCES.md
+HOST-SUFFIX,magsrv.com,reject
+HOST-SUFFIX,exosrv.com,reject
+HOST-SUFFIX,realsrv.com,reject
+HOST-SUFFIX,tsyndicate.com,reject
+HOST-SUFFIX,juicyads.com,reject
+HOST-SUFFIX,jads.co,reject
+HOST-SUFFIX,adxadserv.com,reject
+HOST-SUFFIX,impactserving.com,reject
+HOST,ads.trafficjunky.net,reject

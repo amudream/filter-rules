@@ -1,0 +1,9 @@
+# WebPage | 网页广告过滤 | 1.0.0 (2026-12-18)
+# 添加至重写资源，启用 Rewrite、MITM 及可信 QX CA。
+# 仅处理指定站点 HTML；不修改登录、年龄验证、支付、播放和非 HTML 响应。
+# 一条已知广告请求规则优先于 HTML 重写。
+^https:\/\/(?:(?:www|cn|m)\.)?pornhub\.com\/_xa\/ads(?:[/?]|$) url reject
+
+^https:\/\/(?:(?:www\.)?(?:123av\.com|e-hentai\.org|hanime1\.me|javdb\.com|missav\.ai|wumaobi\.com|18hlw\.com|javranking\.cc)|(?:(?:www|cn|m)\.)?pornhub\.com)(?::443)?\/(?!(?:[^?#]*/)?(?:api|_xa|cdn-cgi|auth|oauth|login|logout|sign-in|signin|signup|register|verify|verification|age[-_]?verification|captcha|challenge|account|payment|checkout|billing)(?:[/?#]|$))(?!(?:[^?#]*\.(?:js|mjs|css|json|xml|txt|map|jpg|jpeg|png|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp[34]|m4[av]|mov|webm|m3u8|mpd|ts|m4s|zip|pdf))(?:[?#]|$)).* url script-response-body https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/QuantumultX/webpage/webpage.js
+
+hostname = 123av.com, www.123av.com, e-hentai.org, www.e-hentai.org, hanime1.me, www.hanime1.me, javdb.com, www.javdb.com, missav.ai, www.missav.ai, pornhub.com, www.pornhub.com, cn.pornhub.com, m.pornhub.com, wumaobi.com, www.wumaobi.com, 18hlw.com, www.18hlw.com, javranking.cc, www.javranking.cc
