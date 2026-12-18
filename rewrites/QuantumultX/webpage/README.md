@@ -1,7 +1,7 @@
 # WebPage 网页广告过滤（Quantumult X）
 
 独立、可选模块。兼容仓库现有分流和签到规则，不改变默认代理策略。
-版本 1.0.0（2026-12-18）。所有修改只限广告，保留正常站点功能。
+版本 1.1.0（2026-12-18）。所有修改只限广告，保留正常站点功能。
 
 ## 安装
 
@@ -41,10 +41,10 @@ https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/Quantumult
 | missav.ai | 特定广告位、短链广告 | Adblock4limbo / EasyList |
 | pornhub.com（含 cn） | 明确广告接口、广告容器与流量网络 | Adblock4limbo / EasyList |
 | wumaobi.com | 仅通用广告位及已知广告主机 | 尚未找到可靠的站点专项规则 |
-| 18hlw.com | 仅通用广告位及已知广告主机 | 同上 |
+| 18hlw.com / heiliao.com | 下载推广横幅、安装提示及符合广告判定的动态弹窗 | XiaoMan（MIT），主站域名迁移适配 |
 | javranking.cc | 仅通用广告位及已知广告主机 | 同上 |
 
-所有九个站点使用相同的基础广告位 CSS 和已知广告主机弹窗拦截。
+所有九个站点使用相同的基础广告位 CSS 和已知广告主机弹窗拦截。黑料网额外匹配新旧域名，并观察动态广告弹窗；对通用弹窗和遮罩不使用无条件隐藏。
 仅严格匹配列明的域名和 www 子域名（Pornhub 额外包含 cn、m）；
 不包含未知镜像、CDN 或其他子域名。
 
@@ -54,7 +54,7 @@ https://raw.githubusercontent.com/amudream/filter-rules/main/rewrites/Quantumult
 - 页面层按站点注入精确 CSS、只拦截打开已知广告主机的新窗口。不是全局禁用 window.open；不改变普通链接、浏览器跳转、年龄验证、登录、账号、支付、验证挑战、媒体文件。
 - 不收集、存储或上传浏览记录、Cookie 或账号数据；不修改响应头、CSP、安全验证。声明 CSP 的网站可能阻止内联 CSS/JS，本模块不会绕过它。页面早于注入运行的弹窗或同域广告可能仍存在。
 - 可选分流规则不需要 MITM；可能影响其他使用这些广告服务的页面，因此单独提供且默认在配置示例中关闭。
-- 未直接访问真实网站或在 iPhone 上运行 QX，不能承诺完整覆盖或无误拦。后三个站点的通用能力也未进行现场验证。
+- 未直接访问真实网站或在 iPhone 上运行 QX，不能承诺完整覆盖或无误拦。仍仅有通用规则的两个站点（wumaobi.com、javranking.cc）未进行现场验证。
 
 ## 更新与验证
 

@@ -118,3 +118,59 @@ test('optional network list matches the allowlist of dedicated ad domains only',
   assert.deepEqual(records.map(r=>r[1]),Array.from(AD_DOMAINS));
   assert.ok(records.every(r=>r.length===3&&r[2]==='reject'&&['HOST','HOST-SUFFIX'].includes(r[0])));
 });
+
+test('HeiLiao old and new domains share scoped filters, while unrelated hosts do not', () => {
+  for (const host of ['18hlw.com','www.18hlw.com','heiliao.com','www.heiliao.com']) {
+    const url = 'https://' + host + '/fixture';
+    assert.equal(targetSite(url), '18hlw.com');
+    assert.ok(patterns[1].test(url));
+    assert.ok(hosts.includes(host));
+    const output = rewriteWebPage({url}, response);
+    assert.ok(output.includes('.add-to-desktop-overlay'));
+    assert.ok(output.includes('heiliaoDynamicGuard'));
+    assert.ok(!output.includes('.van-overlay{display:none'));
+    assert.ok(!output.includes('.van-popup--center{display:none'));
+    assert.ok(output.includes('<div id="ageVerificationOverlay">keep</div>'));
+  }
+  for (const url of ['https://heiliao.com.invalid/','https://unrelated.invalid/','https://api.heiliao.com/','https://heiliao.com@evil.invalid/']) {
+    assert.equal(targetSite(url), null);
+    assert.equal(patterns[1].test(url), false);
+  }
+  assert.equal(rewriteWebPage({url:'https://heiliao.com/login'},response), null);
+  assert.ok(!rewriteWebPage({url:'https://123av.com/'},response).includes('heiliaoDynamicGuard'));
+});
+
+test('dynamic popup filter marks advertisements, pairs only unique overlays, preserves forms and normal dialogs, and restores recycled nodes', () => {
+  const {heiliaoDynamicSource} = require('../webpage.js');
+  function element(kind, text, links = [], hasForm = false) {
+    const attrs = new Map();
+    return {kind, textContent:text, links, hasForm, parentElement:null,
+      querySelector() {return this.hasForm ? {} : null;},
+      querySelectorAll() {return this.links.map(href => ({getAttribute: n=>n==='href'?href:null}));},
+      getAttribute(n) {return attrs.get(n)||null;},
+      setAttribute(n,v) {attrs.set(n,v);}, removeAttribute(n){attrs.delete(n);},
+      matches(s){return s==='.van-overlay'?kind==='overlay':kind==='popup';}};
+  }
+  const ad = element('popup','广告推广 立即领取');
+  const overlay = element('overlay','');
+  const legitimate = element('popup','正常菜单');
+  const login = element('popup','登录 立即领取 广告推广',['https://a.magsrv.com/a'],true);
+  const unknown = element('popup','正常帮助',['https://magsrv.com.evil.invalid/a']);
+  const linkedAd = element('popup','外部推广',['https://a.magsrv.com/a']);
+  const ageCheck = element('popup','年龄验证 广告推广 立即领取');
+  const unrelatedOverlay = element('overlay','');
+  const all=[ad,overlay,legitimate,login,unknown,linkedAd,ageCheck,unrelatedOverlay];
+  ad.parentElement=overlay.parentElement={children:[overlay,ad]};
+  linkedAd.parentElement=legitimate.parentElement=unrelatedOverlay.parentElement={children:[unrelatedOverlay,linkedAd,legitimate]};
+  let runObserver, frame;
+  const document={baseURI:'https://heiliao.com/',documentElement:{},addEventListener(){},
+    querySelectorAll(query){return query==='[data-qx-hl-ad="1"]'?all.filter(e=>e.getAttribute('data-qx-hl-ad')==='1'):all.filter(e=>e.kind==='popup');}};
+  function MutationObserver(cb){runObserver=cb;this.observe=()=>{};}
+  vm.runInNewContext(heiliaoDynamicSource(),{document,URL,MutationObserver,requestAnimationFrame(cb){frame=cb;}});
+  const marked=e=>e.getAttribute('data-qx-hl-ad')==='1';
+  assert.ok(marked(ad)); assert.ok(marked(overlay)); assert.ok(marked(linkedAd));
+  for(const e of [legitimate,login,unknown,ageCheck,unrelatedOverlay])assert.ok(!marked(e));
+  ad.textContent='正常菜单';
+  runObserver(); frame();
+  assert.ok(!marked(ad)); assert.ok(!marked(overlay)); assert.ok(marked(linkedAd));
+});

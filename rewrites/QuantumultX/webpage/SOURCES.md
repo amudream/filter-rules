@@ -31,3 +31,10 @@
 - [Quantumult X 官方示例](https://github.com/crossutility/Quantumult-X/blob/master/sample.conf)：配置语法参考。
 
 通用 CSS、响应类型守卫、只限制已知广告主机的弹窗处理及回归测试为本模块自行实现。
+
+
+## XiaoMan / HeiLiao（v1.1.0）
+
+- 作者：[CaoXiaoMann](https://github.com/CaoXiaoMann/XiaoMan)，MIT，保留 [原许可](LICENSE-XiaoMan)。
+- 参考提交：[9cb3a414](https://github.com/CaoXiaoMann/XiaoMan/tree/9cb3a414a5269fac1e16930b8cb330aad9d8bf6a/Surge/Scripts/HeiLiao)。
+- 参考新旧域名及明确的安装/下载推广容器，重新实现动态弹窗识别。仅对已知广告链接或明确的推广文案设置隐藏标记；不复制无条件隐藏通用弹窗、遮罩以及每 200ms 持续轮询的实现。只处理网页，不引入 App API 修改。
