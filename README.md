@@ -8,7 +8,7 @@
 OpenAI / ChatGPT / Codex / Sora / OpenAI 支付
                         -> OpenAI -> 选定的代理节点
 
-Apple Pay 网页付款（pay.apple.com） -> ApplePay -> 代理或 DIRECT
+Apple Pay 网页付款及中继 -> ApplePay -> 代理或 DIRECT
 
 Apple / LAN / 中国大陆 -> DIRECT
 
@@ -62,7 +62,7 @@ PERSONAL-VLESS-01
 
 OpenAI 规则包含 OpenAI 自有域名、ChatGPT/Codex/Sora、实际观察到的区域化 Sentry endpoint，以及 Stripe/Link 等支付链路；它必须排在 Apple 和 CN 直连规则之前。
 
-ApplePay 规则仅匹配 `pay.apple.com`，应排在 Apple 直连规则之前。
+ApplePay 规则精确匹配 `pay.apple.com` 和 `paymentrelayservice.apple.com`，应排在 Apple 直连规则之前。
 
 ## 直接复用上游
 

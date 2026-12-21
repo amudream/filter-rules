@@ -4,3 +4,4 @@
 # Use as a Mihomo rule-provider with behavior: classical.
 payload:
   - 'DOMAIN,pay.apple.com'
+  - 'DOMAIN,paymentrelayservice.apple.com'
